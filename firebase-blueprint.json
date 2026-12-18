@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Chess academy learner profile and Elo progression stats.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "puzzleElo": {
+          "type": "integer",
+          "description": "Current tactical puzzle rating."
+        },
+        "puzzlesSolved": {
+          "type": "integer",
+          "description": "Total number of tactical puzzles solved."
+        },
+        "puzzleStreak": {
+          "type": "integer",
+          "description": "Current consecutive puzzle streak."
+        },
+        "lessonsCompletedCount": {
+          "type": "integer",
+          "description": "Number of completed interactive lessons."
+        },
+        "openingsLearnedCount": {
+          "type": "integer",
+          "description": "Number of practiced chess openings."
+        },
+        "botsDefeatedCount": {
+          "type": "integer",
+          "description": "Number of bots defeated."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "puzzleElo",
+        "puzzlesSolved",
+        "puzzleStreak",
+        "lessonsCompletedCount",
+        "openingsLearnedCount",
+        "botsDefeatedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrainingProgress": {
+      "title": "TrainingProgress",
+      "description": "Tracks user completion for puzzles, lessons, openings, and bot matches.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["puzzle", "lesson", "opening", "bot"],
+          "description": "Category of the training item."
+        },
+        "itemKey": {
+          "type": "string",
+          "description": "Unique identifier of the puzzle, lesson, opening, or bot."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the completed item."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed", "mastered"],
+          "description": "Completion status."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Numeric score or Elo earned."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "itemType",
+        "itemKey",
+        "title",
+        "status",
+        "score",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalyzedGame": {
+      "title": "AnalyzedGame",
+      "description": "Saved chess game with AI accuracy report and move classification counts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the analyzed game."
+        },
+        "whiteName": {
+          "type": "string",
+          "description": "White player name."
+        },
+        "blackName": {
+          "type": "string",
+          "description": "Black player name."
+        },
+        "pgn": {
+          "type": "string",
+          "description": "Full PGN movetext of the game."
+        },
+        "whiteAccuracy": {
+          "type": "integer",
+          "description": "White accuracy percentage (0-100)."
+        },
+        "blackAccuracy": {
+          "type": "integer",
+          "description": "Black accuracy percentage (0-100)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "AI coach game summary."
+        },
+        "keyTakeaway": {
+          "type": "string",
+          "description": "Primary tactical or strategic takeaway."
+        },
+        "brilliantCount": { "type": "integer" },
+        "greatCount": { "type": "integer" },
+        "bestCount": { "type": "integer" },
+        "excellentCount": { "type": "integer" },
+        "goodCount": { "type": "integer" },
+        "inaccuracyCount": { "type": "integer" },
+        "mistakeCount": { "type": "integer" },
+        "blunderCount": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "whiteName",
+        "blackName",
+        "pgn",
+        "whiteAccuracy",
+        "blackAccuracy",
+        "summary",
+        "keyTakeaway",
+        "brilliantCount",
+        "greatCount",
+        "bestCount",
+        "excellentCount",
+        "goodCount",
+        "inaccuracyCount",
+        "mistakeCount",
+        "blunderCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated learner profile and cumulative chess stats."
+    },
+    "/users/{userId}/progress/{itemId}": {
+      "schema": { "$ref": "#/entities/TrainingProgress" },
+      "description": "Per-user completion records for puzzles, lessons, openings, and bots."
+    },
+    "/users/{userId}/analyzed_games/{gameId}": {
+      "schema": { "$ref": "#/entities/AnalyzedGame" },
+      "description": "Saved AI game analyses for review."
+    }
+  }
+}

@@ -1,0 +1,179 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidNonNegativeInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidNonNegativeInt(data.puzzleElo, 4000) &&
+             isValidNonNegativeInt(data.puzzlesSolved, 100000) &&
+             isValidNonNegativeInt(data.puzzleStreak, 10000) &&
+             isValidNonNegativeInt(data.lessonsCompletedCount, 1000) &&
+             isValidNonNegativeInt(data.openingsLearnedCount, 1000) &&
+             isValidNonNegativeInt(data.botsDefeatedCount, 1000);
+    }
+
+    function isValidTrainingProgress(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.itemType in ['puzzle', 'lesson', 'opening', 'bot'] &&
+             data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.status in ['in_progress', 'completed', 'mastered'] &&
+             isValidNonNegativeInt(data.score, 4000);
+    }
+
+    function isValidAnalyzedGame(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.whiteName is string && data.whiteName.size() >= 1 && data.whiteName.size() <= 80 &&
+             data.blackName is string && data.blackName.size() >= 1 && data.blackName.size() <= 80 &&
+             data.pgn is string && data.pgn.size() >= 1 && data.pgn.size() <= 12000 &&
+             isValidNonNegativeInt(data.whiteAccuracy, 100) &&
+             isValidNonNegativeInt(data.blackAccuracy, 100) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2500 &&
+             data.keyTakeaway is string && data.keyTakeaway.size() >= 1 && data.keyTakeaway.size() <= 1000 &&
+             isValidNonNegativeInt(data.brilliantCount, 500) &&
+             isValidNonNegativeInt(data.greatCount, 500) &&
+             isValidNonNegativeInt(data.bestCount, 500) &&
+             isValidNonNegativeInt(data.excellentCount, 500) &&
+             isValidNonNegativeInt(data.goodCount, 500) &&
+             isValidNonNegativeInt(data.inaccuracyCount, 500) &&
+             isValidNonNegativeInt(data.mistakeCount, 500) &&
+             isValidNonNegativeInt(data.blunderCount, 500);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'puzzleElo', 'puzzlesSolved',
+                         'puzzleStreak', 'lessonsCompletedCount', 'openingsLearnedCount',
+                         'botsDefeatedCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'puzzleElo', 'puzzlesSolved',
+                         'puzzleStreak', 'lessonsCompletedCount', 'openingsLearnedCount',
+                         'botsDefeatedCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'puzzleElo', 'puzzlesSolved', 'puzzleStreak',
+                         'lessonsCompletedCount', 'openingsLearnedCount', 'botsDefeatedCount',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /progress/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'itemType', 'itemKey', 'title', 'status', 'score', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'itemType', 'itemKey', 'title', 'status', 'score', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidTrainingProgress(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidTrainingProgress(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().itemType == existing().itemType &&
+                         incoming().itemKey == existing().itemKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'status', 'score', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /analyzed_games/{gameId} {
+        allow get: if isOwner(userId) && isValidId(gameId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'whiteName', 'blackName', 'pgn',
+                           'whiteAccuracy', 'blackAccuracy', 'summary', 'keyTakeaway',
+                           'brilliantCount', 'greatCount', 'bestCount', 'excellentCount',
+                           'goodCount', 'inaccuracyCount', 'mistakeCount', 'blunderCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'whiteName', 'blackName', 'pgn',
+                           'whiteAccuracy', 'blackAccuracy', 'summary', 'keyTakeaway',
+                           'brilliantCount', 'greatCount', 'bestCount', 'excellentCount',
+                           'goodCount', 'inaccuracyCount', 'mistakeCount', 'blunderCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidAnalyzedGame(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         isValidAnalyzedGame(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'whiteName', 'blackName', 'pgn',
+                           'whiteAccuracy', 'blackAccuracy', 'summary', 'keyTakeaway',
+                           'brilliantCount', 'greatCount', 'bestCount', 'excellentCount',
+                           'goodCount', 'inaccuracyCount', 'mistakeCount', 'blunderCount',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(gameId);
+      }
+    }
+  }
+}

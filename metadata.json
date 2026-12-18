@@ -1,0 +1,6 @@
+{
+  "name": "Gambito",
+  "description": "Academia gratuita de ajedrez con puzles, lecciones por niveles, todas las aperturas, bots con distinto Elo y análisis de partidas con IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
